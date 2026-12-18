@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../cart_model.dart';
 
 /// 登录页：Form + GlobalKey + TextFormField.validator 三件套。
 /// 三条校验规则各占一项：必填、长度、格式（正则）。
@@ -39,7 +42,28 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('登录 · form_cart')),
+      appBar: AppBar(
+        title: const Text('登录 · form_cart'),
+        actions: [
+          // 与购物车页共用同一个 CartModel：跨页角标实时同步。
+          Consumer<CartModel>(
+            builder: (context, model, _) => Tooltip(
+              message: '购物车角标（Provider 跨页共享）',
+              child: Center(
+                child: Badge(
+                  label: Text('${model.totalCount}'),
+                  isLabelVisible: model.totalCount > 0,
+                  child: const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Icon(Icons.shopping_cart_outlined),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
