@@ -18,6 +18,8 @@ class CartPage extends StatefulWidget {
 
 class _CartPageState extends State<CartPage> {
   bool _useReadInSummary = false;
+  int? _frozenCount;
+  double? _frozenPrice;
 
   @override
   Widget build(BuildContext context) {
@@ -38,16 +40,10 @@ class _CartPageState extends State<CartPage> {
             },
             icon: const Icon(Icons.delete_sweep_outlined),
           ),
-          PopupMenuButton<String>(
-            tooltip: '更多',
-            onSelected: (value) {
-              if (value == 'lifted') {
-                Navigator.pushNamed(context, '/lifted');
-              }
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'lifted', child: Text('对比：状态提升版')),
-            ],
+          IconButton(
+            tooltip: '状态提升版对比',
+            onPressed: () => Navigator.pushNamed(context, '/lifted'),
+            icon: const Icon(Icons.compare_arrows),
           ),
         ],
       ),
@@ -69,11 +65,21 @@ class _CartPageState extends State<CartPage> {
             child: SwitchListTile(
               key: const Key('read_experiment'),
               value: _useReadInSummary,
-              onChanged: (value) => setState(() => _useReadInSummary = value),
+              onChanged: (value) {
+                setState(() {
+                  _useReadInSummary = value;
+                  if (value) {
+                    // read 只在切换那一刻读一次：把当前值冻结下来做对照。
+                    final model = context.read<CartModel>();
+                    _frozenCount = model.totalCount;
+                    _frozenPrice = model.totalPrice;
+                  }
+                });
+              },
               title: const Text('故意实验：底部汇总条改用 read()'),
               subtitle: Text(
                 _useReadInSummary
-                    ? '当前用 read：加购后商品卡与角标会变，底部条不会更新。'
+                    ? '当前用 read：加购后商品卡与角标会变，底部条停在切换那一刻。'
                     : '当前用 watch：任何数量变化，底部条立即重建。',
               ),
             ),
@@ -94,7 +100,11 @@ class _CartPageState extends State<CartPage> {
               ],
             ),
           ),
-          _SummaryBar(useRead: _useReadInSummary),
+          _SummaryBar(
+            useRead: _useReadInSummary,
+            frozenCount: _frozenCount,
+            frozenPrice: _frozenPrice,
+          ),
         ],
       ),
     );
@@ -166,15 +176,23 @@ class _CartBadge extends StatelessWidget {
 }
 
 class _SummaryBar extends StatelessWidget {
-  const _SummaryBar({required this.useRead});
+  const _SummaryBar({
+    required this.useRead,
+    this.frozenCount,
+    this.frozenPrice,
+  });
 
   final bool useRead;
+  final int? frozenCount;
+  final double? frozenPrice;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     // watch：订阅变化；read：只读一次，不订阅——这就是故意实验的差异点。
-    final model = useRead ? context.read<CartModel>() : context.watch<CartModel>();
+    final live = useRead ? null : context.watch<CartModel>();
+    final count = useRead ? (frozenCount ?? 0) : live!.totalCount;
+    final price = useRead ? (frozenPrice ?? 0) : live!.totalPrice;
     return Material(
       elevation: 8,
       color: theme.colorScheme.surfaceContainerHigh,
@@ -191,17 +209,17 @@ class _SummaryBar extends StatelessWidget {
                     style: theme.textTheme.labelSmall,
                   ),
                   Text(
-                    '共 ${model.totalCount} 件 · 合计 ¥${model.totalPrice.toStringAsFixed(0)}',
+                    '共 $count 件 · 合计 ¥${price.toStringAsFixed(0)}',
                     style: theme.textTheme.titleMedium,
                   ),
                 ],
               ),
             ),
             FilledButton(
-              onPressed: model.totalCount == 0
+              onPressed: count == 0
                   ? null
                   : () => ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('已结算 ${model.totalCount} 件商品')),
+                      SnackBar(content: Text('已结算 $count 件商品')),
                     ),
               child: const Text('结算'),
             ),
