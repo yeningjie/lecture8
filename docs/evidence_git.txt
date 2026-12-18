@@ -1,0 +1,4 @@
+155749a docs: README 与 Windows 运行截图
+9c5abda feat: cart via provider with appbar badge（watch/read 对照实验）
+91ad0f9 feat: cart via lifted state（商品卡与汇总条共享父级状态）
+e4dbe4a feat: login form with validators（含 flutter create 初始工程）
