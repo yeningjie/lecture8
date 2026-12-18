@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'pages/lifted_cart_page.dart';
 import 'pages/login_page.dart';
-import 'pages/placeholder_cart_page.dart';
 
 void main() {
   runApp(const FormCartApp());
@@ -22,7 +22,7 @@ class FormCartApp extends StatelessWidget {
       initialRoute: '/',
       routes: {
         '/': (_) => const LoginPage(),
-        '/cart': (_) => const PlaceholderCartPage(),
+        '/cart': (_) => const LiftedCartPage(),
       },
     );
   }
